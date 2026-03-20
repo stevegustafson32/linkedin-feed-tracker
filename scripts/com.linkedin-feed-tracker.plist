@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  macOS launchd service for LinkedIn Feed Tracker
+
+  INSTALL:
+    1. Edit the paths below — replace YOUR_USERNAME and the path to your install dir
+    2. Copy to ~/Library/LaunchAgents/:
+         cp scripts/com.linkedin-feed-tracker.plist ~/Library/LaunchAgents/
+    3. Load:
+         launchctl load ~/Library/LaunchAgents/com.linkedin-feed-tracker.plist
+    4. Verify it's running:
+         launchctl list | grep linkedin
+
+  UNINSTALL:
+    launchctl unload ~/Library/LaunchAgents/com.linkedin-feed-tracker.plist
+    rm ~/Library/LaunchAgents/com.linkedin-feed-tracker.plist
+
+  LOGS:
+    tail -f /tmp/linkedin-feed-tracker.log
+    tail -f /tmp/linkedin-feed-tracker.err
+-->
+<plist version="1.0">
+<dict>
+    <!-- Unique identifier for this service -->
+    <key>Label</key>
+    <string>com.linkedin-feed-tracker</string>
+
+    <!-- Command to run: node index.js from install directory -->
+    <key>ProgramArguments</key>
+    <array>
+        <!-- EDIT: Replace with path from: which node -->
+        <string>/usr/local/bin/node</string>
+        <!-- EDIT: Replace with your actual install path -->
+        <string>/Users/YOUR_USERNAME/Documents/Projects/linkedin-feed-tracker/index.js</string>
+    </array>
+
+    <!-- Working directory must match install path -->
+    <key>WorkingDirectory</key>
+    <!-- EDIT: Same as above, without /index.js -->
+    <string>/Users/YOUR_USERNAME/Documents/Projects/linkedin-feed-tracker</string>
+
+    <!-- Start automatically when you log in -->
+    <key>RunAtLoad</key>
+    <true/>
+
+    <!-- Restart if the process crashes -->
+    <key>KeepAlive</key>
+    <true/>
+
+    <!-- Wait 10 seconds before restarting after a crash -->
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+
+    <!-- Log output -->
+    <key>StandardOutPath</key>
+    <string>/tmp/linkedin-feed-tracker.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/linkedin-feed-tracker.err</string>
+
+    <!-- Environment variables -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <!-- EDIT: Set this to your Cowork CLAUDE OUTPUTS/LinkedIn/ path for weekly sync -->
+        <key>COWORK_SYNC_PATH</key>
+        <string>/Users/YOUR_USERNAME/Documents/Claude/CoWork Os/CLAUDE OUTPUTS/LinkedIn</string>
+        <!-- Ensures node finds globally installed modules -->
+        <key>PATH</key>
+        <string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+</dict>
+</plist>
