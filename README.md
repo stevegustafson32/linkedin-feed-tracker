@@ -1,178 +1,160 @@
 # LinkedIn Feed Tracker
 
-A local tool that collects your LinkedIn feed nightly, stores posts in a SQLite database, and serves a web dashboard with weekly analysis reports.
+A tool that quietly collects your LinkedIn feed every night, stores everything locally on your computer, and gives you a dashboard to browse posts, spot trends, and get ready-to-use post drafts every week.
 
-**Works for any LinkedIn account** — whoever logs in during setup is the tracked user.
+**No LinkedIn API required. No cloud accounts. Everything stays on your machine.**
 
 ---
 
 ## What It Does
 
-- **Nightly collection** — Scrapes your LinkedIn feed (Following view) at a scheduled time
-- **SQLite storage** — Keeps posts locally, no cloud, no third-party accounts
-- **Weekly reports** — Auto-generates a Markdown analysis: top authors, topic clusters, post hooks, what's resonating
-- **Web dashboard** — Browse posts, view analysis, read reports at `http://localhost:3742`
+- Logs into LinkedIn on your behalf each night and saves the posts from your feed
+- Stores everything in a local database (your computer only — nothing is uploaded anywhere)
+- Gives you a web dashboard to browse posts, search by keyword, and export to CSV
+- Generates a weekly insights report every Sunday: top authors, trending topics, what's resonating
+- Writes 5 ready-to-use LinkedIn post drafts every week based on what's performing well in your feed
 
 ---
 
-## Prerequisites
+## Before You Start
 
-- **Node.js 18 or higher** — [nodejs.org](https://nodejs.org)
-- A LinkedIn account
+You need two things installed on your computer:
 
-Check your Node version:
-```bash
-node --version
+**1. Node.js** (the engine that runs this app)
+- Go to [nodejs.org](https://nodejs.org) and download the **LTS** version
+- Run the installer — it's just a standard Mac/Windows installer, click through it
+- When it's done, open Terminal and type `node --version` — you should see a number like `v20.x.x`
+
+**2. Terminal** (already on your Mac)
+- On Mac: press **Command + Space**, type **Terminal**, hit Enter
+- You'll see a window with a blinking cursor — that's where you type commands
+
+That's it. You don't need to know how to code.
+
+---
+
+## Installation (Do This Once)
+
+Open Terminal and run each of these commands, one at a time. Copy → paste → hit Enter, wait for it to finish, then do the next one.
+
+**Step 1 — Download the app**
+```
+git clone https://github.com/stevegustafson32/linkedin-feed-tracker.git
 ```
 
----
-
-## Installation
-
-**1. Clone or download this folder to your computer**
-
-```bash
-# If using git:
-git clone <repo-url>
+**Step 2 — Navigate into the folder**
+```
 cd linkedin-feed-tracker
-
-# Or just copy the folder and open a terminal in it
 ```
 
-**2. Install dependencies**
-
-```bash
+**Step 3 — Install dependencies** (this downloads the libraries the app needs — takes 1-2 minutes)
+```
 npm install
 ```
 
-**3. Install the Chromium browser (used for LinkedIn automation)**
-
-```bash
+**Step 4 — Install the browser** (the app uses a hidden browser to log into LinkedIn)
+```
 npx playwright install chromium
 ```
 
-**4. Run first-time setup**
-
-```bash
+**Step 5 — Run first-time setup**
+```
 npm run setup
 ```
 
-This will:
-- Open a Chrome window and navigate to LinkedIn
-- Ask you to log in (you do this manually — credentials never touch this app)
-- Save your browser session so future runs are headless
-- Ask what time you want nightly collection to run
-- Ask when you want weekly reports generated
+The setup wizard will:
+- Ask for your LinkedIn email and password (stored only on your computer, never sent anywhere)
+- Open a real browser window and log you into LinkedIn
+- If LinkedIn asks you to verify with a code or CAPTCHA, do it in that window — it's just the normal login process
+- Ask what time you want nightly collection to run (default is 10pm)
+- Ask where to save weekly reports
 
-Setup takes about 2 minutes.
+Setup takes about 2 minutes. Once it's done, you're ready to go.
 
 ---
 
-## Usage
+## Running the App
 
-### Start the app (scheduler + dashboard)
-
-```bash
+**To start everything (recommended):**
+```
 npm start
 ```
 
-Keep this running in the background. The scheduler will collect your feed at the configured time each night and generate weekly reports automatically.
+Leave this running in the background. It will:
+- Collect your LinkedIn feed automatically every night at the time you set
+- Generate a weekly report and 5 post drafts every Sunday evening
 
-Dashboard: **http://localhost:3742**
+**To open the dashboard in your browser:**
 
-### Manual commands
+Once `npm start` is running, open your browser and go to: **http://localhost:3742**
 
-```bash
-npm run collect    # Run a collection right now (doesn't wait for schedule)
-npm run report     # Generate a report from data collected so far
-npm run dash       # Start the dashboard only (no scheduler)
-npm run setup      # Re-run setup (change schedule, re-login, etc.)
-```
+The dashboard has 5 tabs:
+- **Feed** — browse every post collected, search by keyword, filter by date, export to CSV
+- **Insights** — top authors, engagement stats, trending topics
+- **Trends** — keyword frequency chart over time
+- **Report** — this week's analysis
+- **Drafts** — 5 ready-to-use post drafts, click to copy
 
----
+**To stop the app:**
 
-## Dashboard
-
-Four tabs:
-
-| Tab | What you see |
-|-----|-------------|
-| **Overview** | Last collection time, days with data, quick stats |
-| **Feed Posts** | Browsable list of collected posts with author + engagement |
-| **Analysis** | Topic clusters, top authors, post hook breakdown, content recommendations |
-| **Reports** | View saved weekly Markdown reports |
+Press **Control + C** in Terminal.
 
 ---
 
-## How It Works
+## Useful Commands
 
-1. **Collection** — Uses Playwright (headless Chromium) to open your LinkedIn feed in "Following / Recent" mode, scrolls through, and extracts post text, author, timestamp, and engagement counts. No API required.
+You don't need these day-to-day, but they're handy:
 
-2. **Storage** — All data lives in `./data/feed.db` (SQLite). Nothing is sent anywhere.
-
-3. **Analysis** — Posts are clustered by topic (AI, Leadership, Business, Finance, etc.), scored by engagement, and analyzed for hook types and tone patterns.
-
-4. **Reports** — Saved as Markdown files in `./data/reports/`. Viewable in the dashboard or any text editor.
-
----
-
-## File Structure
-
-```
-linkedin-feed-tracker/
-├── src/
-│   ├── collector.js     LinkedIn scraper (Playwright)
-│   ├── analyzer.js      Clustering + report generation
-│   ├── database.js      SQLite wrapper
-│   ├── dashboard.js     Express web server
-│   ├── scheduler.js     Cron jobs
-│   └── setup.js         First-run wizard
-├── public/
-│   └── index.html       Dashboard UI (no framework, no CDN)
-├── data/                Created at runtime — gitignored
-│   ├── feed.db          SQLite database
-│   ├── browser-profile/ Saved LinkedIn session (stays logged in)
-│   └── reports/         Generated weekly reports
-├── index.js             Entry point
-└── package.json
-```
+| Command | What it does |
+|---------|-------------|
+| `npm start` | Start the app (scheduler + dashboard) |
+| `npm run collect` | Collect your feed right now, don't wait for tonight |
+| `npm run report` | Generate a fresh weekly report right now |
+| `npm run draft` | Generate 5 new post drafts right now |
+| `npm run health` | Check if your LinkedIn session is still active |
+| `npm run setup` | Re-run setup (if you need to re-login or change settings) |
 
 ---
 
-## Notes & Caveats
+## How to Stop It Coming Up Every Time (Optional)
 
-**LinkedIn detection risk** — This tool uses browser automation to read your feed. LinkedIn can detect automated activity. To reduce risk:
-- Don't run collection more than once per day
-- Don't set the scroll depth too high (`MAX_LOAD_MORE` in `collector.js`)
-- If you get logged out or hit a CAPTCHA, re-run `npm run setup` to refresh your session
-
-**Feed coverage** — LinkedIn's algorithm filters your Following feed even in Recent mode. You'll see a good cross-section of people you follow, but not guaranteed 100% coverage of every post from every person.
-
-**Data stays local** — No external servers. Your posts, session, and reports never leave your machine.
-
-**Switching accounts** — Run `npm run setup` and choose to re-run the login. The new session will replace the old one.
+By default, you have to type `npm start` each time you restart your computer. If you want it to run automatically in the background on startup, see the **Auto-Start on Login** section in [SETUP.md](SETUP.md).
 
 ---
 
 ## Troubleshooting
 
-**"Not set up yet" error on `npm start`**
-→ Run `npm run setup` first.
+**"command not found: npm"**
+→ Node.js isn't installed. Go to [nodejs.org](https://nodejs.org), download and install the LTS version, then try again.
+
+**"Cannot find module" errors after npm install**
+→ Run `npm install` again. If it still fails, delete the `node_modules` folder and run `npm install` once more.
 
 **Collection runs but finds 0 posts**
-→ Your LinkedIn session may have expired. Run `npm run setup` to re-login.
+→ Your LinkedIn session expired. Run `npm run setup` to log in again.
 
-**Dashboard shows no data**
-→ Run `npm run collect` manually to pull your first batch of posts.
+**Dashboard shows nothing at http://localhost:3742**
+→ Make sure `npm start` is still running in your Terminal window. If you closed it, run `npm start` again.
 
-**Chromium install fails**
-→ Run manually: `npx playwright install chromium --with-deps`
+**LinkedIn asks for a verification code during setup**
+→ That's normal. Enter the code from your email or phone in the browser window that opened. The app will continue automatically once you're logged in.
 
-**Port 3742 already in use**
-→ Change `PORT` at the top of `src/dashboard.js`.
+**"Port 3742 already in use"**
+→ Something else is using that port. Change `PORT` at the top of `src/dashboard.js` to any other number (e.g. `3743`).
+
+---
+
+## Privacy & Data
+
+- All data is stored in the `data/` folder inside this project — on your computer only
+- Your LinkedIn credentials are stored locally in the database — never transmitted
+- The `data/` folder is gitignored — if you push this repo, your data will never be uploaded
+- This tool reads your own feed only
+
+**Note on LinkedIn's Terms of Service:** LinkedIn doesn't offer a public API for feed data, so this tool uses browser automation to read your feed. Use it for personal use at your own discretion.
 
 ---
 
 ## License
 
-MIT — use it, share it, modify it freely.
+MIT — free to use, share, and modify.

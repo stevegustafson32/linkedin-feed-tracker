@@ -1,292 +1,290 @@
-# LinkedIn Feed Tracker — Setup Guide
+# Setup Guide — LinkedIn Feed Tracker
 
-A nightly LinkedIn feed collector that captures posts from the people you follow, analyzes what's trending in your network, and generates ready-to-use post drafts every Sunday. Runs silently in the background on your Mac.
-
----
-
-## Prerequisites
-
-| Requirement | Version | Check |
-|-------------|---------|-------|
-| Node.js | 18 or higher | `node --version` |
-| npm | 8 or higher | `npm --version` |
-| Git | any recent | `git --version` |
-| macOS | 12+ recommended | (for launchd auto-start) |
-
-Install Node.js from [nodejs.org](https://nodejs.org) if you don't have it.
+This guide walks you through everything from zero: getting the app onto your computer, running it for the first time, and setting it up to run automatically in the background. Written for people who don't use Terminal regularly.
 
 ---
 
-## 1 — Clone the Repository
+## What You Need
 
-```bash
-git clone https://github.com/stevegustafson/linkedin-feed-tracker.git
+| Requirement | What it is | How to get it |
+|-------------|-----------|---------------|
+| Mac (or Windows) | Your computer | You have this |
+| Node.js 18+ | The engine that runs the app | [nodejs.org](https://nodejs.org) → download LTS |
+| Git | Tool to download code from GitHub | [git-scm.com](https://git-scm.com/downloads) or run `xcode-select --install` on Mac |
+| LinkedIn account | Your normal LinkedIn login | You have this |
+
+**To check if you already have Node.js and Git:**
+
+Open Terminal (Mac: Command + Space → type Terminal → Enter) and run:
+```
+node --version
+git --version
+```
+
+If you see version numbers (e.g. `v20.11.0` and `git version 2.39.0`), you're good. If you see "command not found", install those tools first using the links above.
+
+---
+
+## Step 1 — Download the App
+
+Open Terminal and run:
+
+```
+git clone https://github.com/stevegustafson32/linkedin-feed-tracker.git
+```
+
+This downloads the app into a folder called `linkedin-feed-tracker` wherever your Terminal is currently pointed (usually your home folder).
+
+Then navigate into it:
+```
 cd linkedin-feed-tracker
 ```
 
-> Replace `stevegustafson` with whoever forked the repo.
+Your Terminal prompt should now show `linkedin-feed-tracker` at the end. Every command from here on needs to be run from inside this folder.
 
 ---
 
-## 2 — Install Dependencies
+## Step 2 — Install Dependencies
 
-```bash
+```
 npm install
+```
+
+This downloads all the libraries the app needs. You'll see a lot of text scroll by — that's normal. Wait until the cursor comes back (usually 1-2 minutes).
+
+---
+
+## Step 3 — Install the Browser
+
+The app uses a hidden browser to log into LinkedIn. Run:
+
+```
 npx playwright install chromium
 ```
 
-`playwright install chromium` downloads the Chromium browser that the collector uses to log into LinkedIn. It's ~150 MB and only needs to be done once.
+This downloads Chromium (~150MB). Only needs to be done once.
 
 ---
 
-## 3 — Run First-Time Setup
+## Step 4 — First-Time Setup
 
-```bash
+```
 npm run setup
 ```
 
-This interactive wizard will ask you:
+The setup wizard will:
 
-- Your LinkedIn email and password (stored locally in SQLite — never sent anywhere)
-- What time you want nightly collection to run (default: 10pm)
-- Your Cowork sync output path (optional — leave blank to skip)
+1. Ask for your LinkedIn email and password
+   - These are stored only in your local database on your computer
+   - They are never sent to any server or third party
 
-It will then open a real browser window and log you into LinkedIn to create a saved session. **You may need to complete a LinkedIn verification/CAPTCHA in that window.** Once logged in, close nothing — the script handles it.
+2. Open a real browser window and log you in to LinkedIn
+   - If LinkedIn shows a verification screen (email code, phone code, CAPTCHA) — complete it in that window, just like you normally would
+   - The app will continue automatically once you're logged in
+
+3. Ask what time you want nightly collection to run (default: 10pm)
+
+4. Ask where to save your Cowork sync files (press Enter to skip)
+
+Setup takes about 2 minutes.
 
 ---
 
-## 4 — Test Your Setup
+## Step 5 — Test It
 
-Run a dry-run collection to make sure everything works without writing to the database:
+Run a quick test to make sure the app can read your feed:
 
-```bash
+```
 npm run test-collect
 ```
 
-You should see a list of posts parsed from your LinkedIn feed. If you see `0 posts found`, see Troubleshooting below.
+You should see a list of posts printed in the Terminal. If you see posts, everything is working.
 
-Run an actual collection to populate the database:
+Then run a real collection to start building your database:
 
-```bash
+```
 npm run collect
 ```
 
 ---
 
-## 5 — Start the Background Service
+## Step 6 — Start the App
 
-```bash
+```
 npm start
 ```
 
-This starts the scheduler. It will:
-- Collect your feed every night at the time you configured
-- Generate a weekly insights report + 5 post drafts every Sunday at 8pm
-- Run a Cowork sync to write the snapshot to your output folder (if configured)
+Leave this running. Open your browser and go to **http://localhost:3742** to see your dashboard.
 
-Press `Ctrl+C` to stop. Or set it up to run automatically on login (see Step 6).
+To stop the app: press **Control + C** in Terminal.
 
 ---
 
-## 6 — Auto-Start on Login (macOS only)
+## Step 7 — Auto-Start on Login (Mac only, optional)
 
-Install as a background service so it starts automatically when you log into your Mac — no terminal window needed.
+This makes the app start automatically when you log into your Mac — no Terminal window needed.
 
 **a) Find your Node.js path:**
-```bash
+```
 which node
 ```
 
-Copy the output (e.g. `/usr/local/bin/node` or `/opt/homebrew/bin/node`).
+Copy the output — it'll look something like `/usr/local/bin/node` or `/opt/homebrew/bin/node`.
 
-**b) Edit the plist file:**
+**b) Edit the service file:**
 
-Open `scripts/com.linkedin-feed-tracker.plist` in any text editor and replace every instance of:
-- `YOUR_USERNAME` → your macOS username
-- `/usr/local/bin/node` → the path from `which node` above
+Open `scripts/com.linkedin-feed-tracker.plist` in TextEdit (right-click the file → Open With → TextEdit).
 
-There are 3 fields to update: `ProgramArguments[0]` (node path), `WorkingDirectory`, and `ProgramArguments[1]` (the index.js path).
+Find and replace:
+- `YOUR_USERNAME` → your Mac username (the name that appears in your home folder, e.g. `stevegustafson`)
+- `/usr/local/bin/node` → the path you copied from `which node`
 
-**c) Install and load:**
-```bash
+There are 3 lines to update.
+
+**c) Install the service:**
+```
 cp scripts/com.linkedin-feed-tracker.plist ~/Library/LaunchAgents/
 launchctl load ~/Library/LaunchAgents/com.linkedin-feed-tracker.plist
 ```
 
 **d) Verify it's running:**
-```bash
+```
 launchctl list | grep linkedin
 ```
 
-You should see a line with `com.linkedin-feed-tracker`. A `0` in the first column means it's running fine.
+You should see a line with `com.linkedin-feed-tracker`. The app is now running in the background and will start automatically on login.
 
-**Logs:**
-```bash
-tail -f /tmp/linkedin-feed-tracker.log   # stdout
-tail -f /tmp/linkedin-feed-tracker.err   # errors
+**To view logs:**
+```
+tail -f /tmp/linkedin-feed-tracker.log
 ```
 
-**Uninstall:**
-```bash
+**To uninstall the auto-start:**
+```
 launchctl unload ~/Library/LaunchAgents/com.linkedin-feed-tracker.plist
 rm ~/Library/LaunchAgents/com.linkedin-feed-tracker.plist
 ```
 
 ---
 
-## 7 — Configure Cowork Sync Path (Optional)
+## How to Push This Repo to Your Own GitHub
 
-If you use Claude Cowork, you can configure the tool to write a weekly feed snapshot + post drafts to your Cowork output folder. Claude can then read those files and answer questions about your network.
+If you've forked this repo and want to push your own version to GitHub, you'll need a **Personal Access Token** — because GitHub no longer accepts your account password for command-line operations.
 
-```bash
-# Set via environment variable
-export COWORK_SYNC_PATH="$HOME/Documents/Claude/CoWork Os/CLAUDE OUTPUTS/LinkedIn"
-npm run sync
-```
+### What is a Personal Access Token?
 
-Or set it permanently in the plist (see `COWORK_SYNC_PATH` in `scripts/com.linkedin-feed-tracker.plist`).
+It's a password that works specifically for Terminal commands involving GitHub. You generate it on GitHub's website, copy it, and paste it when Terminal asks for your GitHub password. You only need to do this once.
 
----
+### Step-by-Step: Generate a Token
 
-## Daily Usage
+1. Open your browser and go to: **https://github.com/settings/tokens**
 
-### View the dashboard
-```bash
-npm run dash
-# Open http://localhost:3742 in your browser
-```
+2. Click **"Generate new token"** → choose **"Generate new token (classic)"**
 
-The dashboard has 5 tabs:
-- **Feed** — browse collected posts with keyword search, day range filter, and CSV export
-- **Insights** — top authors, engagement stats, trending topics
-- **Trends** — keyword frequency chart over time
-- **Report** — latest weekly analysis
-- **Drafts** — this week's 5 generated post drafts, with one-click copy
+3. Give it a name — something like `linkedin-feed-tracker push` so you remember what it's for
 
-### Manual collection
-```bash
-npm run collect
-```
+4. Set the expiration — **90 days** is reasonable, or choose "No expiration" if you don't want to redo this
 
-### Generate weekly report + drafts now (don't wait for Sunday)
-```bash
-npm run report
-npm run draft
-```
+5. Under **"Select scopes"**, check the box next to **`repo`** (this gives it permission to push code to your repos)
 
-### Check session health
-```bash
-npm run health
-```
+6. Scroll to the bottom and click **"Generate token"**
 
-### Export posts to CSV
-```bash
-# Via dashboard: Feed tab → Export CSV button
-# Via API: curl http://localhost:3742/api/export?days=30 > posts.csv
-```
+7. GitHub will show you a token — it looks like `ghp_xxxxxxxxxxxxxxxxxxxx`
 
-### Sync to Cowork output folder
-```bash
-npm run sync
-```
+   ⚠️ **Copy it right now.** GitHub will only show it once. If you close the page without copying it, you'll need to generate a new one.
 
----
+8. Save it somewhere safe (a note on your computer, a password manager, etc.)
 
-## All Commands
+### Step-by-Step: Use the Token to Push
 
-| Command | What it does |
-|---------|-------------|
-| `npm run setup` | First-time setup wizard |
-| `npm start` | Start scheduler (nightly collect + weekly report) |
-| `npm run collect` | Collect feed right now |
-| `npm run test-collect` | Dry-run — parse feed without saving |
-| `npm run report` | Generate weekly insights report |
-| `npm run draft` | Generate 5 post drafts |
-| `npm run sync` | Write snapshot + drafts to Cowork folder |
-| `npm run health` | Check LinkedIn session status |
-| `npm run dash` | Open dashboard at localhost:3742 |
-
----
-
-## Project Structure
+In Terminal, run:
 
 ```
-linkedin-feed-tracker/
-├── index.js              # Entry point — starts scheduler
-├── package.json
-├── SETUP.md              # This file
-├── README.md             # Overview
-├── .gitignore
-├── data/                 # Created at runtime — gitignored
-│   ├── linkedin.db       # SQLite database
-│   └── drafts/           # Generated draft markdown files
-├── src/
-│   ├── setup.js          # First-time setup wizard
-│   ├── collector.js      # Playwright scraper
-│   ├── analyzer.js       # Weekly insights engine
-│   ├── drafter.js        # Post draft generator
-│   ├── cowork-sync.js    # Cowork export bridge
-│   ├── dashboard.js      # Express dashboard server
-│   ├── health.js         # Session health checker
-│   ├── scheduler.js      # node-cron scheduler
-│   └── database.js       # SQLite schema + helpers
-├── public/
-│   └── index.html        # Dashboard UI
-└── scripts/
-    └── com.linkedin-feed-tracker.plist   # macOS launchd service
+git push -u origin main
 ```
 
----
+Terminal will ask:
+```
+Username for 'https://github.com':
+```
+→ Type your GitHub username (e.g. `stevegustafson32`) and press Enter
 
-## Troubleshooting
+```
+Password for 'https://stevegustafson32@github.com':
+```
+→ Paste your token (Command + V) and press Enter
 
-**"0 posts found" during collection**
-- LinkedIn may have changed their feed layout. Run `npm run collect` without `--dry-run` and check the terminal for errors.
-- Your session may have expired. Run `npm run setup` again to re-authenticate.
-- Try running `npm run health` to check session status.
+**Note:** When you paste the token, you won't see it appear — the cursor won't move and nothing will show. That's normal. Just paste and hit Enter.
 
-**"Session not found" or login errors**
-- Run `npm run setup` again. It will re-open the browser and let you log in fresh.
-- Make sure you complete any LinkedIn 2FA or CAPTCHA in the browser window.
+If it works, you'll see something like:
+```
+Branch 'main' set up to track remote branch 'main' from 'origin'.
+```
 
-**Dashboard won't load**
-- Make sure you ran `npm run collect` at least once so there's data.
-- Check that port 3742 isn't in use: `lsof -i :3742`
+### Save Your Token So You Don't Have to Re-enter It
 
-**launchd service not starting**
-- Double-check that all paths in the plist are absolute and correct.
-- Check the error log: `cat /tmp/linkedin-feed-tracker.err`
-- Validate the plist: `plutil -lint ~/Library/LaunchAgents/com.linkedin-feed-tracker.plist`
+To avoid pasting the token every time you push, run this once:
 
-**npm install fails (native module errors)**
-- `better-sqlite3` requires native compilation. Make sure you have Xcode Command Line Tools: `xcode-select --install`
+```
+git config --global credential.helper osxkeychain
+```
+
+After that, macOS will save your token in Keychain and you won't be asked again.
 
 ---
 
 ## Forking for Your Own Use
 
-1. Fork this repo on GitHub
-2. `git clone` your fork
-3. Follow Steps 2–6 above
-4. Your data stays local — nothing is sent to any server
-5. Customize keyword clusters in `src/analyzer.js` (the `CLUSTERS` object) to match your industry/interests
-6. Customize post draft templates in `src/drafter.js` (the `POST_STRUCTURES` object)
+If you want to run your own private version of this:
+
+1. Go to **https://github.com/stevegustafson32/linkedin-feed-tracker**
+2. Click **Fork** (top right) — this creates a copy under your own GitHub account
+3. Clone your fork (replace `YOUR_USERNAME` with your GitHub username):
+   ```
+   git clone https://github.com/YOUR_USERNAME/linkedin-feed-tracker.git
+   ```
+4. Follow Steps 2–6 in this guide
+5. Customize topic clusters in `src/analyzer.js` and post templates in `src/drafter.js` to match your industry
+
+Your data stays on your machine. Your LinkedIn session is yours. Nothing is shared.
 
 ---
 
-## Privacy & Data
+## All Commands Reference
 
-- All data is stored locally in `./data/linkedin.db` (SQLite)
-- Nothing is ever sent to external servers
-- LinkedIn credentials are stored in the local database only
-- The `data/` directory is gitignored — your posts and credentials will never be committed
-- This tool scrapes your own feed only, not other people's profiles
+| Command | What it does |
+|---------|-------------|
+| `npm run setup` | First-time setup / re-login |
+| `npm start` | Start scheduler + dashboard |
+| `npm run collect` | Collect feed right now |
+| `npm run test-collect` | Dry-run — parse feed without saving |
+| `npm run report` | Generate weekly insights report |
+| `npm run draft` | Generate 5 post drafts |
+| `npm run sync` | Export snapshot to Cowork folder |
+| `npm run health` | Check if LinkedIn session is active |
+| `npm run dash` | Open dashboard only (no scheduler) |
 
 ---
 
-## Notes
+## Troubleshooting
 
-- LinkedIn doesn't have a public API for feed data, so this tool uses browser automation (Playwright). LinkedIn's terms of service technically prohibit scraping — use at your own discretion.
-- The nightly collection typically takes 30–90 seconds depending on your network and how many posts are in your feed.
-- Collection runs between 10pm–11pm by default to minimize chance of detection.
-- If LinkedIn changes their HTML structure, the selector paths in `src/collector.js` may need updating.
+**"command not found: npm" or "command not found: git"**
+→ Install Node.js from [nodejs.org](https://nodejs.org) and Git from [git-scm.com](https://git-scm.com/downloads). Restart Terminal after installing.
+
+**"cd: no such file or directory"**
+→ The folder isn't where Terminal is looking. Run `ls` to see what's in your current folder. The `linkedin-feed-tracker` folder is wherever you ran `git clone` — usually your home folder. Try: `cd ~/linkedin-feed-tracker`
+
+**"npm install" fails with errors**
+→ On Mac, run `xcode-select --install` first, then try `npm install` again. This installs Apple's developer tools which some packages need to compile.
+
+**LinkedIn asks for a verification code during setup**
+→ Normal. Type the code from your email or phone into the browser window that appeared. The app will continue once you're logged in.
+
+**"0 posts found" during collection**
+→ Your LinkedIn session expired. Run `npm run setup` to log in again.
+
+**GitHub push asks for password and rejects it**
+→ GitHub no longer accepts your account password — you need a Personal Access Token. Follow the "How to Push" section above.
+
+**Token doesn't work when pushing**
+→ Make sure you copied the full token (starts with `ghp_`) and that you checked the `repo` scope when creating it. If in doubt, go to github.com/settings/tokens and generate a new one.
